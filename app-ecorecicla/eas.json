@@ -8,8 +8,14 @@
       "developmentClient": true,
       "distribution": "internal"
     },
-    "preview": {
-      "distribution": "internal"
+        "preview": {
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://67.205.137.87:3000",
+        "EXPO_PUBLIC_WS_URL": "ws://67.205.137.87:3000/ws",
+        "EXPO_PUBLIC_SCANNER_URL": "https://darkening-emblem-backdrop.ngrok-free.dev"
+      }
     },
     "production": {
       "autoIncrement": true

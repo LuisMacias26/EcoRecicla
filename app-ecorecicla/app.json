@@ -4,7 +4,7 @@
     "slug": "app-ecorecicla",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
+    "icon": "./assets/images/logo-eco.png",
     "scheme": "appecorecicla",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -12,10 +12,9 @@
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "foregroundImage": "./assets/images/logo-eco.png",
         "backgroundColor": "#ffffff"
       },
-      
       "intentFilters": [
         {
           "action": "VIEW",
@@ -43,7 +42,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/splash-icon.png",
+          "image": "./assets/images/splash-eco.png",
           "imageWidth": 200,
           "resizeMode": "contain",
           "backgroundColor": "#ffffff"
@@ -52,15 +51,29 @@
       "expo-font",
       "expo-image",
       "expo-status-bar",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true
     },
     "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
       "eas": {
-        "projectId": "ebe23d80-8211-452c-940b-b327df7fac4d"
+        "projectId": "0bfa3670-49a5-455a-8b13-9432481a3226"
       }
-    }
+    },
+    "owner": "luis2601"
   }
 }

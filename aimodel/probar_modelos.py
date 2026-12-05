@@ -1,30 +1,47 @@
-﻿from pathlib import Path
+﻿
+from pathlib import Path
 import csv
 from ultralytics import YOLO
 
 BASE = Path(__file__).resolve().parent
+
 CARPETAS = {
     "PET": Path.home() / "Downloads" / "PET",
     "NO_PET": Path.home() / "Downloads" / "No PET",
 }
+
 MODELOS = {
-    "Anterior_best": BASE / "src" / "best.pt",
-    "Nuevo_Roboflow": BASE / "src" / "weights.pt",
+    "Actual_EcoRecicla": BASE / "src" / "weights_v2.pt",
+    "Nuevo_best": BASE / "src" / "best.pt",
+    "Nuevo_last": BASE / "src" / "last.pt",
 }
+
 EXTENSIONES = {".jpg", ".jpeg", ".png", ".webp", ".bmp"}
 CONF = 0.25
 
 resultados = []
 
 for nombre_modelo, ruta_modelo in MODELOS.items():
-    print(f"\nCargando modelo: {nombre_modelo}")
+    print(f"\n{'='*55}")
+    print(f"Cargando modelo: {nombre_modelo}")
+    print(f"Archivo: {ruta_modelo}")
+
+    if not ruta_modelo.exists():
+        print(f"ERROR: No se encontró el archivo {ruta_modelo}")
+        continue
+
     try:
         modelo = YOLO(str(ruta_modelo))
     except Exception as e:
-        print(f"ERROR al cargar {ruta_modelo}: {e}")
+        print(f"ERROR al cargar modelo: {e}")
         continue
 
     for categoria, carpeta in CARPETAS.items():
+
+        if not carpeta.exists():
+            print(f"ERROR: No existe la carpeta {carpeta}")
+            continue
+
         imagenes = sorted(
             p for p in carpeta.rglob("*")
             if p.is_file() and p.suffix.lower() in EXTENSIONES
@@ -37,25 +54,35 @@ for nombre_modelo, ruta_modelo in MODELOS.items():
                 prediccion = modelo.predict(
                     source=str(imagen),
                     conf=CONF,
+                    imgsz=640,
                     verbose=False
                 )[0]
 
                 cajas = prediccion.boxes
                 cantidad = len(cajas) if cajas is not None else 0
+
                 confianzas = (
                     [float(x) for x in cajas.conf.cpu().tolist()]
                     if cantidad else []
                 )
+
                 clases = (
                     [modelo.names[int(x)] for x in cajas.cls.cpu().tolist()]
                     if cantidad else []
                 )
+
                 detectado = cantidad > 0
 
                 if categoria == "PET":
-                    evaluacion = "ACIERTO" if detectado else "NO_DETECTO_PET"
+                    evaluacion = (
+                        "ACIERTO" if detectado
+                        else "NO_DETECTO_PET"
+                    )
                 else:
-                    evaluacion = "FALSO_POSITIVO" if detectado else "RECHAZO_CORRECTO"
+                    evaluacion = (
+                        "FALSO_POSITIVO" if detectado
+                        else "RECHAZO_CORRECTO"
+                    )
 
                 fila = {
                     "modelo": nombre_modelo,
@@ -63,20 +90,27 @@ for nombre_modelo, ruta_modelo in MODELOS.items():
                     "imagen": imagen.name,
                     "detecta_objeto": detectado,
                     "cantidad_detecciones": cantidad,
-                    "confianza_maxima": round(max(confianzas), 4) if confianzas else "",
+                    "confianza_maxima": (
+                        round(max(confianzas), 4) if confianzas else ""
+                    ),
                     "clases_detectadas": ";".join(map(str, clases)),
                     "evaluacion": evaluacion,
                     "umbral_confianza": CONF,
                 }
+
                 resultados.append(fila)
 
                 print(
                     f"  {imagen.name}: {evaluacion}"
-                    + (f" | confianza máxima {max(confianzas):.2f}" if confianzas else "")
+                    + (
+                        f" | confianza máxima {max(confianzas):.2f}"
+                        if confianzas else ""
+                    )
                 )
 
             except Exception as e:
                 print(f"  ERROR con {imagen.name}: {e}")
+
                 resultados.append({
                     "modelo": nombre_modelo,
                     "categoria_real": categoria,
@@ -90,10 +124,17 @@ for nombre_modelo, ruta_modelo in MODELOS.items():
                 })
 
 salida = BASE / "resultados_comparacion.csv"
+
 campos = [
-    "modelo", "categoria_real", "imagen", "detecta_objeto",
-    "cantidad_detecciones", "confianza_maxima", "clases_detectadas",
-    "evaluacion", "umbral_confianza"
+    "modelo",
+    "categoria_real",
+    "imagen",
+    "detecta_objeto",
+    "cantidad_detecciones",
+    "confianza_maxima",
+    "clases_detectadas",
+    "evaluacion",
+    "umbral_confianza"
 ]
 
 with salida.open("w", newline="", encoding="utf-8-sig") as archivo:
@@ -102,8 +143,10 @@ with salida.open("w", newline="", encoding="utf-8-sig") as archivo:
     escritor.writerows(resultados)
 
 print("\n========== RESUMEN ==========")
-for modelo in MODELOS:
-    filas = [r for r in resultados if r["modelo"] == modelo]
+
+for nombre_modelo in MODELOS:
+    filas = [r for r in resultados if r["modelo"] == nombre_modelo]
+
     pet = [r for r in filas if r["categoria_real"] == "PET"]
     no_pet = [r for r in filas if r["categoria_real"] == "NO_PET"]
 
@@ -111,9 +154,12 @@ for modelo in MODELOS:
     falsos = sum(r["evaluacion"] == "FALSO_POSITIVO" for r in no_pet)
     rechazos = sum(r["evaluacion"] == "RECHAZO_CORRECTO" for r in no_pet)
 
-    print(f"\n{modelo}")
+    errores = sum(str(r["evaluacion"]).startswith("ERROR:") for r in filas)
+
+    print(f"\n{nombre_modelo}")
     print(f"Botellas PET detectadas: {detecta_pet}/{len(pet)}")
     print(f"Objetos NO PET detectados incorrectamente: {falsos}/{len(no_pet)}")
     print(f"Objetos NO PET rechazados correctamente: {rechazos}/{len(no_pet)}")
+    print(f"Errores de procesamiento: {errores}")
 
 print(f"\nCSV guardado en: {salida}")

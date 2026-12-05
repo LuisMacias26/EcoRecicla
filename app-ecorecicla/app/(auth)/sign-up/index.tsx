@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, StyleSheet, Image, ActivityInd
 import { useAuthSession } from '@/providers/AuthProvider';
 import { router, useLocalSearchParams } from 'expo-router';
 import { InputWithIcon } from '@/components/InputWithIcon';
-import { useReferralStore } from '@/providers/useReferralStore';
+
 
 export default function LoginScreen() {
     const { signIn } = useAuthSession();
@@ -13,7 +13,7 @@ export default function LoginScreen() {
     const [name, setName] = useState('');
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(false)
-    const referralCode = useReferralStore(state => state.referralCode);
+
 
     const { isLoading } = useAuthSession();
 
@@ -33,7 +33,7 @@ export default function LoginScreen() {
                 headers: {
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ email, password, name, referralCode })
+                body: JSON.stringify({ email, password, name })
             });
 
             const data = await response.json();
